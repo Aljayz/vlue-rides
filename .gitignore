@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+
+# Local environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Expo / React Native
+.expo/
+.expo-shared/
+*.jks
+*.keystore
+*.mobileprovision
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Tooling
+.freebuff/
+*.log
+.DS_Store
+.idea/
+.vscode/
