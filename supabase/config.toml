@@ -5,3 +5,12 @@ major_version = 17
 
 [experimental.stack]
 enabled = true
+
+[functions.v1-health]
+verify_jwt = false
+
+[functions.v1-me]
+verify_jwt = false
+
+[functions.v1-context-switch]
+verify_jwt = false
