@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { writeAudit } from '../audit.ts';
 import {
   loadAssignment,
-  resolveActor,
   verifyContext,
   withActorTransaction,
   type Sql,
@@ -34,30 +33,29 @@ export function createContextSwitchHandler(deps: ContextSwitchHandlerDeps): Requ
   return (request) =>
     runHandler(request, logger, async (requestId) => {
       const firebaseUid = await verifyRequestToken(request, deps.verifier);
-      const body = await readJsonBody(request);
-      const parsed = contextSwitchSchema.safeParse(body);
-      if (!parsed.success) {
-        throw new ApiError('VALIDATION_ERROR');
-      }
 
-      const context = await withActorTransaction(deps.sql, firebaseUid, async (tx, { userId }) => {
-        await resolveActor(tx, userId);
+      const context = await withActorTransaction(deps.sql, firebaseUid, async (tx, actor) => {
+        const body = await readJsonBody(request);
+        const parsed = contextSwitchSchema.safeParse(body);
+        if (!parsed.success) {
+          throw new ApiError('VALIDATION_ERROR');
+        }
 
         const assignment = await loadAssignment(tx, parsed.data.assignmentId);
         if (assignment === null) {
           throw new ApiError('FORBIDDEN');
         }
 
-        const active = verifyContext(assignment, userId);
+        const active = verifyContext(assignment, actor.user.userId);
         await tx`SELECT set_config('app.assignment_id', ${active.assignmentId}, true)`;
 
         await writeAudit(tx, {
-          actorUserId: userId,
+          actorUserId: actor.user.userId,
           actorRole: active.role,
           actorSubRole: active.subRole,
           assignmentId: active.assignmentId,
           scopeType: 'user',
-          scopeId: userId,
+          scopeId: actor.user.userId,
           action: 'context.switched',
           targetType: 'role_assignment',
           targetId: active.assignmentId,

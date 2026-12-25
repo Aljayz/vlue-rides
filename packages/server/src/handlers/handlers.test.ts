@@ -500,13 +500,11 @@ describe('context-switch handler', () => {
     expect(await auditRowsForRequest(requestId)).toHaveLength(0);
   });
 
-  it('returns 403 ACCOUNT_DISABLED for a suspended user', async () => {
+  it('returns 403 ACCOUNT_DISABLED before body validation for a suspended user', async () => {
     const requestId = crypto.randomUUID();
     const handler = createContextSwitchHandler({ verifier, sql: api, logger: () => {} });
     await withUserStatus(U.susp, 'suspended', null, async () => {
-      const response = await handler(
-        switchRequest('token-susp', { assignmentId: A.con }, requestId),
-      );
+      const response = await handler(switchRequest('token-susp', {}, requestId));
       expect(response.status).toBe(403);
       expect(((await response.json()) as ErrorBody).error.code).toBe('ACCOUNT_DISABLED');
     });
@@ -584,14 +582,14 @@ describe('context-switch handler', () => {
     const requestId = crypto.randomUUID();
 
     await expect(
-      withActorTransaction(api, FIREBASE_UID.con, async (tx, { userId }) => {
+      withActorTransaction(api, FIREBASE_UID.con, async (tx, actor) => {
         await writeAudit(tx, {
-          actorUserId: userId,
+          actorUserId: actor.user.userId,
           actorRole: 'consumer',
           actorSubRole: null,
           assignmentId: A.con,
           scopeType: 'user',
-          scopeId: userId,
+          scopeId: actor.user.userId,
           action: 'context.switched',
           targetType: 'role_assignment',
           targetId: A.con,
@@ -609,10 +607,10 @@ describe('protected route context check', () => {
   const protectedProbe = (request: Request): Promise<Response> =>
     runHandler(request, () => {}, async (requestId) => {
       const firebaseUid = await verifyRequestToken(request, verifier);
-      return withActorTransaction(api, firebaseUid, async (tx, { userId }) => {
+      return withActorTransaction(api, firebaseUid, async (tx, actor) => {
         const context = await requireActiveContext(
           tx,
-          userId,
+          actor.user.userId,
           request.headers.get('x-context-id'),
         );
         return jsonResponse(context, 200, requestId);
@@ -648,6 +646,14 @@ describe('protected route context check', () => {
       const response = await protectedProbe(protectedRequest(A.susp, 'token-susp'));
       expect(response.status).toBe(403);
       expect(((await response.json()) as ErrorBody).error.code).toBe('FORBIDDEN');
+    });
+  });
+
+  it('returns 403 ACCOUNT_DISABLED for a suspended user', async () => {
+    await withUserStatus(U.susp, 'suspended', null, async () => {
+      const response = await protectedProbe(protectedRequest(A.susp, 'token-susp'));
+      expect(response.status).toBe(403);
+      expect(((await response.json()) as ErrorBody).error.code).toBe('ACCOUNT_DISABLED');
     });
   });
 

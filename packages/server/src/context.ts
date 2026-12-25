@@ -138,7 +138,7 @@ async function userIdForFirebaseUid(
 export async function withActorTransaction<T>(
   sql: Sql,
   firebaseUid: string,
-  run: (client: DbClient, auth: { userId: string }) => Promise<T>,
+  run: (client: DbClient, actor: ResolvedActor) => Promise<T>,
 ): Promise<T> {
   const result = await sql.begin(async (tx) => {
     const userId = await userIdForFirebaseUid(tx, firebaseUid);
@@ -146,7 +146,8 @@ export async function withActorTransaction<T>(
       throw new ApiError('ACCOUNT_DISABLED');
     }
     await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-    return run(tx, { userId });
+    const actor = await resolveActor(tx, userId);
+    return run(tx, actor);
   });
   return result as T;
 }
