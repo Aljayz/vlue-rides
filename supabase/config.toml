@@ -1,0 +1,7 @@
+project_id = "vlue-rides"
+
+[db]
+major_version = 17
+
+[experimental.stack]
+enabled = true
