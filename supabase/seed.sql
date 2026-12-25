@@ -1,4 +1,5 @@
--- Local test fixtures for Milestone 1 (Tasks 3-4). Dev and test only.
+-- Local test fixtures for Milestone 1 constraint, RLS, and API tests.
+-- Dev and test only.
 -- Do not run this file against staging or production.
 --
 -- Aliases:

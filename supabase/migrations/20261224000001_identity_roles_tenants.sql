@@ -34,7 +34,6 @@ CREATE SCHEMA IF NOT EXISTS private;
 
 REVOKE ALL ON SCHEMA private FROM PUBLIC;
 REVOKE ALL ON SCHEMA private FROM anon, authenticated;
-GRANT USAGE ON SCHEMA private TO api_runtime;
 
 CREATE OR REPLACE FUNCTION private.set_updated_at()
 RETURNS trigger
@@ -48,7 +47,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION private.set_updated_at() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.set_updated_at() TO api_runtime;
 
 -- ===========================================================================
 -- Tables
@@ -58,7 +56,7 @@ CREATE TABLE public.users (
   user_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   firebase_uid text NOT NULL UNIQUE,
   phone text UNIQUE,
-  email text UNIQUE,
+  email text,
   full_name text,
   photo_object_key text,
   phone_verified_at timestamptz,
@@ -71,8 +69,7 @@ CREATE TABLE public.users (
   CONSTRAINT users_phone_or_email_required CHECK (phone IS NOT NULL OR email IS NOT NULL)
 );
 
-CREATE UNIQUE INDEX users_email_lower_key ON public.users (lower(email))
-  WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX users_email_lower_key ON public.users (lower(email));
 
 CREATE TABLE public.merchants (
   merchant_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -173,7 +170,6 @@ CREATE TABLE public.role_assignments (
       AND cost_center_id IS NULL
       AND spending_limit_centavos IS NULL)
     OR (role = 'merchant_staff'
-      AND sub_role IS NOT NULL
       AND merchant_id IS NOT NULL
       AND organization_id IS NULL
       AND cost_center_id IS NULL
@@ -181,7 +177,6 @@ CREATE TABLE public.role_assignments (
       AND ((sub_role = 'owner' AND store_id IS NULL)
         OR (sub_role IN ('manager', 'cashier') AND store_id IS NOT NULL)))
     OR (role = 'enterprise_member'
-      AND sub_role IS NOT NULL
       AND organization_id IS NOT NULL
       AND merchant_id IS NULL
       AND store_id IS NULL
@@ -322,36 +317,36 @@ CREATE TRIGGER driver_profiles_set_updated_at
 GRANT USAGE ON SCHEMA public TO api_runtime;
 
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.users FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.users FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.users TO api_runtime;
 
 ALTER TABLE public.merchants ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.merchants FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.merchants FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.merchants TO api_runtime;
 
 ALTER TABLE public.merchant_stores ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.merchant_stores FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.merchant_stores FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.merchant_stores TO api_runtime;
 
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.organizations FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.organizations FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.organizations TO api_runtime;
 
 ALTER TABLE public.organization_cost_centers ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.organization_cost_centers FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.organization_cost_centers FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.organization_cost_centers TO api_runtime;
 
 ALTER TABLE public.role_assignments ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.role_assignments FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.role_assignments FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.role_assignments TO api_runtime;
 
 ALTER TABLE public.driver_profiles ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.driver_profiles FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.driver_profiles FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.driver_profiles TO api_runtime;
 
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.audit_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.audit_logs FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.audit_logs TO api_runtime;
-REVOKE ALL ON SEQUENCE public.audit_logs_audit_id_seq FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.audit_logs_audit_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
 COMMIT;
