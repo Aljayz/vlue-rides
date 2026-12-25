@@ -376,7 +376,7 @@ SELECT is(
 );
 
 -- ===========================================================================
--- Default deny as api_runtime (no policies exist yet)
+-- Default deny as api_runtime with no context set
 -- ===========================================================================
 
 -- Test-only grant so api_runtime can call pgTAP functions. Rolled back below.
@@ -401,12 +401,14 @@ SELECT is_empty('SELECT 1 FROM public.driver_profiles',
 SELECT is_empty('SELECT 1 FROM public.audit_logs',
   'default deny: api_runtime reads 0 rows from audit_logs');
 
--- api_runtime has SELECT only in Task 2: inserts, updates, and deletes fail.
+-- api_runtime has no INSERT grant on these tables. After Task 3 it has
+-- INSERT on audit_logs, but the insert policy still rejects a row without
+-- an actor context. Updates and deletes have no grants at all.
 SELECT throws_ok(
   format('INSERT INTO public.%I DEFAULT VALUES', t),
   '42501',
   NULL,
-  format('api_runtime cannot insert into %s', t)
+  format('api_runtime cannot insert into %s without a context', t)
 )
 FROM (VALUES
   ('users'), ('merchants'), ('merchant_stores'), ('organizations'),
@@ -446,7 +448,7 @@ FROM (VALUES
 RESET ROLE;
 
 -- ===========================================================================
--- anon and authenticated have no table privileges
+-- anon, authenticated, and service_role have no table privileges
 -- ===========================================================================
 
 SET LOCAL ROLE anon;
@@ -472,6 +474,22 @@ SELECT throws_ok(
   '42501',
   NULL,
   format('authenticated cannot select from %s', t)
+)
+FROM (VALUES
+  ('users'), ('merchants'), ('merchant_stores'), ('organizations'),
+  ('organization_cost_centers'), ('role_assignments'), ('driver_profiles'),
+  ('audit_logs')
+) AS x(t);
+
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+
+SELECT throws_ok(
+  format('SELECT 1 FROM public.%I', t),
+  '42501',
+  NULL,
+  format('service_role cannot select from %s', t)
 )
 FROM (VALUES
   ('users'), ('merchants'), ('merchant_stores'), ('organizations'),

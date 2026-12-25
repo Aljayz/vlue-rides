@@ -25,7 +25,15 @@ ALTER ROLE api_runtime WITH LOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE;
 -- This adds no privileges beyond what the owner already has.
 DO $$
 BEGIN
-  GRANT api_runtime TO postgres WITH SET TRUE;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_auth_members am
+    JOIN pg_roles r ON r.oid = am.roleid
+    JOIN pg_roles m ON m.oid = am.member
+    WHERE r.rolname = 'api_runtime' AND m.rolname = 'postgres'
+  ) THEN
+    EXECUTE 'GRANT api_runtime TO postgres WITH SET TRUE';
+  END IF;
 EXCEPTION
   WHEN insufficient_privilege THEN
     NULL;
