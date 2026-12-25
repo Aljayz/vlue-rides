@@ -1,0 +1,19 @@
+{
+  "name": "@courier/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/permissions.ts",
+  "types": "./src/permissions.ts",
+  "exports": {
+    ".": "./src/permissions.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --config ../config/eslint.config.mjs src"
+  },
+  "dependencies": {
+    "@courier/contracts": "0.1.0"
+  }
+}
