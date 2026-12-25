@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "@courier/contracts": "../../packages/contracts/src/index.ts",
+    "@courier/domain": "../../packages/domain/src/permissions.ts",
+    "postgres": "npm:postgres@3.4.11",
+    "zod": "npm:zod@4.6.7"
+  }
+}
